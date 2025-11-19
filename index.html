@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gas Finder – Prototipo Interactivo</title>
+<style>
+  :root{
+    --bg:#0B132B; --panel:#101935; --muted:#3A506B; --accent:#5BC0BE;
+    --accent-strong:#34a3a1; --text:#F8FAFC; --text-dim:#CAD3DF;
+    --warning:#FFD166; --ok:#06D6A0; --danger:#EF476F; --card:#111d3f;
+    --chip:#162246; --focus:#FFE08C;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#F5F7FB; --panel:#FFFFFF; --muted:#5b708d; --accent:#0C7C7C;
+      --accent-strong:#065f5f; --text:#0B132B; --text-dim:#334155;
+      --warning:#A45D00; --ok:#136f4a; --danger:#9b1c31; --card:#FFFFFF;
+      --chip:#EBF2F2; --focus:#0C7C7C;
+    }
+  }
+  html,body{
+    margin:0;
+    height:100%;
+    font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+  }
+  .app{
+    max-width:430px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    background:var(--panel);
+    box-shadow:0 20px 60px rgba(0,0,0,.35);
+  }
+  .status{
+    height:28px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:0 10px;
+    font-size:12px;
+    color:var(--text-dim);
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .topbar{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    padding:12px;
+    border-bottom:1px solid rgba(255,255,255,.08);
+    background:linear-gradient(180deg, rgba(255,255,255,.03), transparent);
+  }
+  .search{
+    flex:1;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:var(--chip);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:12px;
+    padding:10px 12px;
+  }
+  .search input{
+    flex:1;
+    background:transparent;
+    border:none;
+    color:var(--text);
+    outline:none;
+  }
+  .pill{
+    background:var(--chip);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:999px;
+    padding:8px 10px;
+    font-size:12px;
+    color:var(--text);
+  }
+  .btn{
+    background:var(--accent);
+    border:none;
+    border-radius:10px;
+    color:#fff;
+    padding:10px 14px;
+    font-weight:600;
+    cursor:pointer;
+    transition:transform .12s ease, background .2s ease;
+    box-shadow:0 6px 20px rgba(91,192,190,.25);
+    font-size:13px;
+  }
+  .btn:hover{
+    background:var(--accent-strong);
+    transform:translateY(-1px);
+  }
+  .btn[aria-current="true"]{
+    box-shadow:0 0 0 3px var(--focus);
+  }
+  .btn-fav{
+    padding-inline:8px;
+    min-width:40px;
+    text-align:center;
+  }
+  .map{
+    height:230px;
+    margin:12px;
+    border-radius:14px;
+    background:
+       radial-gradient(ellipse at 30% 40%, rgba(91,192,190,.25), transparent 50%),
+       linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)),
+       #091026;
+    position:relative;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,.08);
+  }
+  .pin{
+    position:absolute;
+    transform:translate(-50%,-100%);
+  }
+  .pin .bubble{
+    background:var(--card);
+    border:1px solid rgba(255,255,255,.1);
+    color:#fff;
+    border-radius:10px;
+    padding:6px 8px;
+    font-size:12px;
+    white-space:nowrap;
+    box-shadow:0 8px 20px rgba(0,0,0,.35)
+  }
+  .pin .dot{
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    background:var(--accent);
+    border:2px solid #fff;
+    margin:6px auto 0;
+    box-shadow:0 0 0 3px rgba(91,192,190,.35)
+  }
+  .section{
+    padding:8px 12px 12px;
+    color:var(--text-dim);
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    font-size:12px;
+  }
+  .list{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding:0 12px 12px;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:14px;
+    padding:12px;
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    align-items:center
+  }
+  .meta{
+    display:flex;
+    flex-direction:column;
+    gap:3px
+  }
+  .small{
+    font-size:12px;
+    color:var(--text-dim)
+  }
+  .toolbar{
+    margin-top:auto;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:8px;
+    padding:12px;
+    border-top:1px solid rgba(255,255,255,.08);
+    background:linear-gradient(0deg, rgba(255,255,255,.03), transparent);
+  }
+  .tbbtn{
+    background:transparent;
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:12px;
+    padding:10px 6px;
+    color:var(--text);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    cursor:pointer;
+    font-size:11px;
+  }
+  .tbbtn:focus-visible{
+    outline:3px solid var(--focus);
+  }
+  .screen{
+    display:none;
+    opacity:0;
+    transform:translateY(6px);
+  }
+  .screen.active{
+    display:block;
+    animation:in .28s ease forwards;
+  }
+  @keyframes in{
+    from{opacity:0;transform:translateY(6px)}
+    to{opacity:1;transform:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .screen.active{animation:none;opacity:1;transform:none}
+    .btn{transition:none}
+  }
+  .row{display:flex;gap:8px;align-items:center}
+  .col{flex:1}
+  .cheap{color:var(--ok);font-weight:700}
+  .avg{color:var(--warning);font-weight:700}
+  .exp{color:var(--danger);font-weight:700}
+  .btn:focus-visible,
+  .pill:focus-visible,
+  .search input:focus-visible{
+    outline:3px solid var(--focus);
+    outline-offset:2px;
+    border-radius:12px
+  }
+  .overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.55);
+    align-items:flex-end;
+    justify-content:center
+  }
+  .overlay.active{display:flex}
+  .sheet{
+    background:var(--panel);
+    width:100%;
+    max-width:430px;
+    border-top-left-radius:16px;
+    border-top-right-radius:16px;
+    padding:16px;
+    border:1px solid rgba(255,255,255,.08);
+  }
+  .grid2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px
+  }
+  .chipbtn{
+    background:var(--chip);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:12px;
+    padding:10px;
+    text-align:center;
+    cursor:pointer
+  }
+  .chipbtn[aria-pressed="true"]{
+    outline:3px solid var(--focus);
+  }
+  .divider{
+    height:1px;
+    background:rgba(255,255,255,.08);
+    margin:8px 0;
+  }
+  .price{font-weight:800;letter-spacing:.02em}
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="Gas Finder">
+  <div class="status">09:41 · señal ▴▴▴ · 72%</div>
+
+  <header class="topbar" aria-label="Barra superior">
+    <div class="search" role="search">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input id="search" type="text" placeholder="Buscar destino (casa, trabajo)" aria-label="Buscar destino">
+    </div>
+    <button class="pill" id="btnNow" aria-label="Cargar ya">Cargar ya</button>
+  </header>
+
+  <!-- HOME -->
+  <main id="screen-home" class="screen active" aria-labelledby="homeTitle">
+    <div class="row" style="padding:12px;">
+      <button class="pill" id="openFilters" aria-haspopup="dialog" aria-controls="filtersSheet">Filtros</button>
+      <span class="pill" aria-live="polite">Magna</span>
+      <span class="pill">Radio 3 km</span>
+    </div>
+    <div class="map" role="img" aria-label="Mapa con gasolineras cercanas">
+      <div class="pin" style="left:30%;top:70%">
+        <div class="bubble">$<span class="price">22.19</span></div><div class="dot"></div>
+      </div>
+      <div class="pin" style="left:65%;top:45%">
+        <div class="bubble">$<span class="price">22.49</span></div><div class="dot"></div>
+      </div>
+      <div class="pin" style="left:80%;top:25%">
+        <div class="bubble">$<span class="price">22.09</span></div><div class="dot"></div>
+      </div>
+    </div>
+    <div class="section" id="homeTitle">Sugerencias cerca</div>
+    <section class="list">
+      <article class="card">
+        <div class="meta">
+          <strong>Gasolinera A</strong>
+          <div><span class="cheap">$22.19</span> · 800 m</div>
+          <div class="small">Te alcanza para llegar</div>
+        </div>
+        <div class="row">
+          <button class="btn" data-goto="detail" data-station="A">Detalle</button>
+          <button class="btn" data-goto="route" data-station="A">Ir</button>
+          <button class="btn btn-fav" data-station="A" data-name="Gasolinera A" aria-pressed="false">☆</button>
+        </div>
+      </article>
+      <article class="card">
+        <div class="meta">
+          <strong>Gasolinera B</strong>
+          <div><span class="cheap">$22.09</span> · 1.2 km</div>
+          <div class="small">Más barata en 3 km</div>
+        </div>
+        <div class="row">
+          <button class="btn" data-goto="detail" data-station="B">Detalle</button>
+          <button class="btn" data-goto="route" data-station="B">Ir</button>
+          <button class="btn btn-fav" data-station="B" data-name="Gasolinera B" aria-pressed="false">☆</button>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- RESULTS -->
+  <main id="screen-results" class="screen" aria-labelledby="resultsTitle">
+    <div class="topbar">
+      <span class="pill">Ordenar</span>
+      <button class="pill" data-sort="price">Precio</button>
+      <button class="pill" data-sort="distance">Distancia</button>
+      <button class="pill" data-sort="quality">Calidad</button>
+    </div>
+    <div class="section" id="resultsTitle">Resultados cercanos</div>
+    <section class="list" id="resultsList" aria-live="polite"></section>
+  </main>
+
+  <!-- DETAIL -->
+  <main id="screen-detail" class="screen" aria-labelledby="detailTitle">
+    <div class="topbar">
+      <div class="col"><strong id="detailTitle">Gasolinera · 4.5★</strong></div>
+      <div class="row">
+        <button class="pill" id="favToggle" aria-pressed="false" aria-label="Marcar como favorito">Fav ★</button>
+        <button class="pill" onclick="alert('Compartido');">Compartir</button>
+      </div>
+    </div>
+    <section class="list">
+      <div class="card">
+        <div class="meta">
+          <div><strong>Precios por litro</strong></div>
+          <div>Magna: <b id="pMagna">$22.09</b></div>
+          <div>Premium: $24.59</div>
+          <div>Diésel: $23.79</div>
+        </div>
+        <button class="btn" onclick="toast('Precios actualizados')">Actualizar</button>
+      </div>
+      <div class="card">
+        <div class="meta">
+          <div><strong>Horario</strong> 24h</div>
+          <div><strong>Servicios</strong> baño · tienda · aire</div>
+          <div><strong>Calidad</strong> Verificada</div>
+        </div>
+        <button class="btn" onclick="toast('Reporte enviado')">Reportar</button>
+      </div>
+      <div class="card">
+        <div class="meta">
+          <div><strong>Estimación de llenado</strong></div>
+          <div>Tanque 42 L · Costo aprox <b id="pTotal">$927</b></div>
+          <div class="small">Basado en precio Magna</div>
+        </div>
+        <button class="btn" data-goto="route">Ir</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ROUTE -->
+  <main id="screen-route" class="screen" aria-labelledby="routeTitle">
+    <div class="topbar">
+      <button class="pill">Alternativas</button>
+      <button class="pill">Evitar tráfico</button>
+      <button class="pill">Más barata</button>
+    </div>
+    <div class="map" aria-label="Ruta trazada hacia la gasolinera seleccionada">
+      <div class="pin" style="left:12%;top:80%">
+        <div class="bubble">Inicio</div>
+        <div class="dot" style="background:#fff"></div>
+      </div>
+      <div class="pin" style="left:70%;top:30%">
+        <div class="bubble">Destino</div>
+        <div class="dot"></div>
+      </div>
+    </div>
+    <section class="list">
+      <article class="card">
+        <div class="meta">
+          <strong>Opción 1</strong>
+          <div>8 min · 2.1 km · <b class="cheap">$22.09</b></div>
+        </div>
+        <button class="btn" onclick="toast('Navegando con Opción 1')">Seleccionar</button>
+      </article>
+      <article class="card">
+        <div class="meta">
+          <strong>Opción 2</strong>
+          <div>6 min · 1.4 km · $22.39</div>
+        </div>
+        <button class="btn" onclick="toast('Navegando con Opción 2')">Seleccionar</button>
+      </article>
+    </section>
+  </main>
+
+  <!-- FAVORITES -->
+  <main id="screen-favs" class="screen" aria-labelledby="favsTitle">
+    <div class="section" id="favsTitle">Favoritos</div>
+    <section class="list" id="favList" aria-live="polite"></section>
+  </main>
+
+  <!-- TOOLBAR -->
+  <nav class="toolbar" aria-label="Navegación inferior">
+    <button class="tbbtn" data-screen="home">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path d="M3 12l9-9 9 9"></path><path d="M9 21V9h6v12"></path>
+      </svg>
+      <span>Mapa</span>
+    </button>
+    <button class="tbbtn" data-screen="results">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 10h18"></path>
+      </svg>
+      <span>Resultados</span>
+    </button>
+    <button class="tbbtn" data-screen="route">
+      <!-- Icono de camino -->
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path d="M3 5h6l2 14h10" />
+        <circle cx="3" cy="5" r="2" />
+        <circle cx="21" cy="19" r="2" />
+      </svg>
+      <span>Ruta</span>
+    </button>
+    <button class="tbbtn" data-screen="favs">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path d="M12 21l-8-6 8-6 8 6-8 6z"></path>
+      </svg>
+      <span>Favoritos</span>
+    </button>
+  </nav>
+</div>
+
+<!-- FILTERS SHEET -->
+<div id="filtersSheet" class="overlay" role="dialog" aria-modal="true" aria-labelledby="filtersTitle">
+  <div class="sheet">
+    <div class="row" style="justify-content:space-between">
+      <strong id="filtersTitle">Filtros</strong>
+      <div class="row">
+        <button class="pill" id="resetFilters">Restablecer</button>
+        <button class="pill" id="applyFilters">Aplicar</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="grid2" style="margin-top:6px">
+      <div class="chipbtn" role="button" tabindex="0" aria-pressed="true" data-filter="magna">Magna</div>
+      <div class="chipbtn" role="button" tabindex="0" aria-pressed="false" data-filter="premium">Premium</div>
+      <div class="chipbtn" role="button" tabindex="0" aria-pressed="false" data-filter="diesel">Diésel</div>
+      <div class="chipbtn" role="button" tabindex="0" aria-pressed="true" data-filter="3km">Radio 3 km</div>
+      <div class="chipbtn" role="button" tabindex="0" aria-pressed="false" data-filter="5km">Radio 5 km</div>
+      <div class="chipbtn" role="button" tabindex="0" aria-pressed="false" data-filter="servicios">Con servicios</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" style="position:fixed;left:50%;bottom:90px;transform:translateX(-50%) scale(0.98);opacity:0;background:var(--card);border:1px solid rgba(255,255,255,.12);padding:10px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:all .25s ease;color:var(--text)"></div>
+
+<script>
+  const screens = ["home","results","detail","route","favs"];
+  const els = Object.fromEntries(screens.map(id => [id, document.getElementById("screen-"+id)]));
+  const resultsEl = document.getElementById("resultsList");
+  const favList = document.getElementById("favList");
+  const toastEl = document.getElementById("toast");
+  const favToggleDetail = document.getElementById("favToggle");
+  let favorites = []; // guarda nombres de gasolinera
+
+  function show(screen){
+    for(const id of screens){
+      els[id].classList.toggle("active", id===screen);
+      els[id].setAttribute("aria-hidden", id!==screen);
+    }
+    const first = els[screen].querySelector("button, [href], input, [tabindex]:not([tabindex='-1'])");
+    if(first){ first.focus(); }
+  }
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.style.opacity = 1;
+    toastEl.style.transform = "translateX(-50%) scale(1)";
+    setTimeout(()=>{
+      toastEl.style.opacity = 0;
+      toastEl.style.transform = "translateX(-50%) scale(0.98)";
+    }, 1600);
+  }
+
+  // helpers favoritos
+  function isFavorite(name){
+    return favorites.includes(name);
+  }
+  function addFavorite(name){
+    if(!isFavorite(name)){
+      favorites.push(name);
+      toast("Añadida a Favoritos");
+      renderFavs();
+    }
+  }
+  function removeFavorite(name){
+    favorites = favorites.filter(n => n !== name);
+    toast("Quitada de Favoritos");
+    renderFavs();
+  }
+
+  function bindFavButtons(root){
+    root.querySelectorAll(".btn-fav").forEach(btn => {
+      const name = btn.dataset.name;
+      // estado inicial
+      if(isFavorite(name)){
+        btn.textContent = "★";
+        btn.setAttribute("aria-pressed","true");
+      } else {
+        btn.textContent = "☆";
+        btn.setAttribute("aria-pressed","false");
+      }
+      btn.onclick = () => {
+        if(isFavorite(name)){
+          removeFavorite(name);
+          btn.textContent = "☆";
+          btn.setAttribute("aria-pressed","false");
+        }else{
+          addFavorite(name);
+          btn.textContent = "★";
+          btn.setAttribute("aria-pressed","true");
+        }
+      };
+    });
+  }
+
+  function renderFavs(){
+    favList.innerHTML = "";
+    for(const name of favorites){
+      const item = document.createElement("article");
+      item.className = "card";
+      item.innerHTML = `
+        <div class="meta">
+          <strong>${name}</strong>
+          <div class="small">Guardado</div>
+        </div>
+        <div class="row">
+          <button class="btn" data-goto="route">Ir</button>
+          <button class="btn" type="button">Quitar</button>
+        </div>`;
+      const [btnIr, btnQuitar] = item.querySelectorAll("button");
+      btnIr.addEventListener("click", () => show("route"));
+      btnQuitar.addEventListener("click", () => {
+        removeFavorite(name);
+      });
+      favList.appendChild(item);
+    }
+  }
+
+  // Navegación toolbar
+  document.querySelectorAll("[data-screen]").forEach(b =>
+    b.addEventListener("click", e => show(e.currentTarget.dataset.screen))
+  );
+
+  // Botones Detalle/Ir estáticos (home)
+  document.querySelectorAll("[data-goto]").forEach(b =>
+    b.addEventListener("click", handleGoto)
+  );
+
+  function handleGoto(e){
+    const dest = e.currentTarget.dataset.goto;
+    const st = e.currentTarget.dataset.station || "C";
+    if(dest === "detail"){
+      const name = `Gasolinera ${st}`;
+      document.getElementById("detailTitle").textContent = `${name} · 4.5★`;
+      const price = st==="B" ? 22.09 : (st==="A" ? 22.19 : 22.59);
+      document.getElementById("pMagna").textContent = "$"+price.toFixed(2);
+      document.getElementById("pTotal").textContent = "$"+Math.round(price*42);
+      favToggleDetail.setAttribute("aria-pressed", isFavorite(name) ? "true" : "false");
+    }
+    show(dest);
+  }
+
+  // "Cargar ya" → Resultados con 3 opciones
+  document.getElementById("btnNow").addEventListener("click", () => {
+    injectResults([
+      {name:"Gasolinera B", price:22.09, dist:"1.2 km", tag:"Más barata", station:"B"},
+      {name:"Gasolinera A", price:22.19, dist:"800 m", tag:"Te alcanza", station:"A"},
+      {name:"Gasolinera D", price:22.59, dist:"1.0 km", tag:"Cerca", station:"D"}
+    ]);
+    show("results");
+    toast("3 opciones cercanas listas");
+  });
+
+  function injectResults(items){
+    resultsEl.innerHTML = "";
+    for(const it of items){
+      const art = document.createElement("article");
+      art.className = "card";
+      const isFavNow = isFavorite(it.name);
+      art.innerHTML = `
+        <div class="meta">
+          <strong>${it.name}</strong>
+          <div><b class="${it.price<=22.10?'cheap':(it.price<22.5?'avg':'exp')}">$${it.price.toFixed(2)}</b> · ${it.dist}</div>
+          <div class="small">${it.tag}</div>
+        </div>
+        <div class="row">
+          <button class="btn" data-goto="detail" data-station="${it.station}">Detalle</button>
+          <button class="btn" data-goto="route" data-station="${it.station}">Ir</button>
+          <button class="btn btn-fav" data-station="${it.station}" data-name="${it.name}" aria-pressed="${isFavNow}">${isFavNow ? "★" : "☆"}</button>
+        </div>`;
+      resultsEl.appendChild(art);
+    }
+    // Re-bind Detalle/Ir
+    resultsEl.querySelectorAll("[data-goto]").forEach(b =>
+      b.addEventListener("click", handleGoto)
+    );
+    // Fav buttons
+    bindFavButtons(resultsEl);
+  }
+
+  // Resultados iniciales
+  injectResults([
+    {name:"Gasolinera C", price:22.09, dist:"2.0 km", tag:"Top precio", station:"C"},
+    {name:"Gasolinera D", price:22.59, dist:"1.0 km", tag:"Cerca", station:"D"}
+  ]);
+
+  // Fav desde Detalle
+  favToggleDetail.addEventListener("click", (e)=>{
+    const name = document.getElementById("detailTitle").textContent.split(" · ")[0];
+    if(isFavorite(name)){
+      removeFavorite(name);
+      e.currentTarget.setAttribute("aria-pressed","false");
+    }else{
+      addFavorite(name);
+      e.currentTarget.setAttribute("aria-pressed","true");
+    }
+  });
+
+  // Filtros
+  const sheet = document.getElementById("filtersSheet");
+  document.getElementById("openFilters").addEventListener("click", ()=>{
+    sheet.classList.add("active");
+    sheet.querySelector(".chipbtn").focus();
+  });
+  document.getElementById("applyFilters").addEventListener("click", ()=>{
+    sheet.classList.remove("active");
+    toast("Filtros aplicados");
+  });
+  document.getElementById("resetFilters").addEventListener("click", ()=>{
+    sheet.querySelectorAll(".chipbtn").forEach(c => c.setAttribute("aria-pressed","false"));
+    toast("Filtros restablecidos");
+  });
+  sheet.addEventListener("click", (e)=>{
+    if(e.target===sheet){ sheet.classList.remove("active"); }
+  });
+  sheet.querySelectorAll(".chipbtn").forEach(c =>
+    c.addEventListener("click", (e)=>{
+      const el = e.currentTarget;
+      const v = el.getAttribute("aria-pressed")==="true";
+      el.setAttribute("aria-pressed", String(!v));
+    })
+  );
+
+  // Bind favs iniciales de HOME
+  bindFavButtons(document);
+
+  document.addEventListener("keydown", (e)=>{
+    if(e.key==="Escape") sheet.classList.remove("active");
+  });
+</script>
+</body>
+</html>
